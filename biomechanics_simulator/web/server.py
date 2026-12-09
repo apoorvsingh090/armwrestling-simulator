@@ -80,6 +80,14 @@ def config():
 def simulate(req: SimulateRequest):
     if not (0 < req.duration_s <= 10):
         raise HTTPException(400, "duration_s must be in (0, 10]")
+    # downsample_hz=0 would ZeroDivisionError at `1.0 / req.downsample_hz`
+    # below (500); bounds mirror the demo's sensible frame rates. The grip
+    # check also rejects NaN (comparisons with NaN are False).
+    if not (1 <= req.downsample_hz <= 1000):
+        raise HTTPException(400, "downsample_hz must be in [1, 1000]")
+    for spec in (req.athlete_A, req.athlete_B):
+        if not (0 < spec.grip <= 10):
+            raise HTTPException(400, "grip must be in (0, 10]")
     m = build_match()
     sched = {}
     for tag, spec in (("A", req.athlete_A), ("B", req.athlete_B)):
